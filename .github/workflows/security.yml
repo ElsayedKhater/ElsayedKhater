@@ -38,7 +38,11 @@ jobs:
           if [[ "$status" -eq 17 ]]; then
             count=$(jq 'length' "$report")
             echo "::error::Potential credentials detected ($count findings). Review privately and rotate confirmed exposed credentials."
-            jq -r 'group_by(.RuleID)[] | "\(.length)\t\(.[0].RuleID)"' "$report"
+            jq -r '[.[] | .RuleID] | group_by(.)[] | "\(length)\t\(.[0])"' "$report"
+            # Only print metadata in private repositories. Never print Match, Secret, or code snippets.
+            if [[ '${{ github.event.repository.private }}' == 'true' ]]; then
+              jq -r '.[] | [.RuleID, .File, .StartLine, (.Commit // "" | .[0:12])] | @tsv' "$report"
+            fi
             exit 1
           elif [[ "$status" -ne 0 ]]; then
             echo "::error::Credential scanner failed (exit $status); do not treat this run as clean."
