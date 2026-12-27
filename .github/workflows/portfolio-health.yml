@@ -16,13 +16,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check official product pages and icons
+      - name: Check bilingual product pages, privacy policies, SEO files and media
         shell: bash
         run: |
           set -euo pipefail
           base='https://rc-studio-8vo.pages.dev'
           paths=(
             '/'
+            '/ar/'
+            '/privacy/'
+            '/ar/privacy/'
+            '/ar/apps/'
+            '/ar/labs/rcisland/'
+            '/ar/labs/rcgram/'
+            '/robots.txt'
+            '/sitemap.xml'
+            '/media/studio-og.jpg'
+            '/privacy/rckeyboard/'
+            '/ar/privacy/rckeyboard/'
+            '/privacy/noryn-launcher/'
+            '/ar/privacy/noryn-launcher/'
+            '/privacy/wallune-wallpapers/'
+            '/ar/privacy/wallune-wallpapers/'
+            '/privacy/rcisland/'
+            '/ar/privacy/rcisland/'
+            '/privacy/rcgram/'
+            '/ar/privacy/rcgram/'
             '/apps/rckeyboard/'
             '/apps/noryn-launcher/'
             '/apps/wallune-wallpapers/'
@@ -35,10 +54,12 @@ jobs:
             '/media/upcoming/rcgram-icon.webp'
           )
           for path in "${paths[@]}"; do
-            result=$(curl --silent --show-error --fail --location --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code} %{content_type}' "$base$path")
+            result=$(curl --proto '=https' --proto-redir '=https' --silent --show-error --fail --location --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code} %{content_type}' "$base$path")
             printf '%s %s\n' "$result" "$path"
             case "$path" in
-              *.webp) [[ "$result" == *'image/'* ]] ;;
-              *) [[ "$result" == *'text/html'* ]] ;;
+              *.webp|*.jpg) [[ "$result" == 200\ image/* ]] ;;
+              *.xml) [[ "$result" == 200\ *xml* ]] ;;
+              *.txt) [[ "$result" == 200\ text/plain* ]] ;;
+              *) [[ "$result" == 200\ text/html* ]] ;;
             esac
           done
