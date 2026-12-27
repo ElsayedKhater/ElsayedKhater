@@ -1,0 +1,44 @@
+name: Portfolio health
+
+on:
+  push:
+    paths:
+      - README.md
+      - .github/workflows/portfolio-health.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * 1'
+
+permissions: {}
+
+jobs:
+  check-portfolio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check official product pages and icons
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://rc-studio-8vo.pages.dev'
+          paths=(
+            '/'
+            '/apps/rckeyboard/'
+            '/apps/noryn-launcher/'
+            '/apps/wallune-wallpapers/'
+            '/labs/rcisland/'
+            '/labs/rcgram/'
+            '/media/play/rckeyboard-icon-41b328af.webp'
+            '/media/play/noryn-launcher-icon-92752983.webp'
+            '/media/play/wallune-wallpapers-icon-41a37c1c.webp'
+            '/media/upcoming/rcisland-icon.webp'
+            '/media/upcoming/rcgram-icon.webp'
+          )
+          for path in "${paths[@]}"; do
+            result=$(curl --silent --show-error --fail --location --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code} %{content_type}' "$base$path")
+            printf '%s %s\n' "$result" "$path"
+            case "$path" in
+              *.webp) [[ "$result" == *'image/'* ]] ;;
+              *) [[ "$result" == *'text/html'* ]] ;;
+            esac
+          done
