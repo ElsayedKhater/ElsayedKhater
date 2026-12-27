@@ -1,0 +1,52 @@
+name: Secret and credential scan
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install checksum-pinned Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 90 'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz' -o "$RUNNER_TEMP/gitleaks/release.tar.gz"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$RUNNER_TEMP/gitleaks/release.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks/release.tar.gz" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          "$RUNNER_TEMP/gitleaks/gitleaks" version
+      - name: Scan reachable Git history without exposing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/gitleaks/report.json"
+          trap 'rm -f "$report" "$RUNNER_TEMP/gitleaks/scan.log"' EXIT
+          set +e
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --redact=100 --no-banner --log-opts='--all' --report-format=json --report-path="$report" --exit-code=17 . > "$RUNNER_TEMP/gitleaks/scan.log" 2>&1
+          status=$?
+          set -e
+          if [[ "$status" -eq 17 ]]; then
+            count=$(jq 'length' "$report")
+            echo "::error::Potential credentials detected ($count findings). Review privately and rotate confirmed exposed credentials."
+            jq -r '[.[] | .RuleID] | group_by(.)[] | "\(length)\t\(.[0])"' "$report"
+            # Only print metadata in private repositories. Never print Match, Secret, or code snippets.
+            if [[ '${{ github.event.repository.private }}' == 'true' ]]; then
+              jq -r '.[] | [.RuleID, .File, .StartLine, (.Commit // "" | .[0:12])] | @tsv' "$report"
+            fi
+            exit 1
+          elif [[ "$status" -ne 0 ]]; then
+            echo "::error::Credential scanner failed (exit $status); do not treat this run as clean."
+            exit "$status"
+          else
+            echo "No potential credentials detected in scanned Git history."
+          fi
