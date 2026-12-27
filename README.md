@@ -6,6 +6,10 @@ I build mobile products with a focus on thoughtful design, personalization, usab
 
 [Explore RC Studio](https://rc-studio-8vo.pages.dev/) · [Google Play — RCKeyboard](https://play.google.com/store/apps/details?id=rc.keyboard)
 
+[![RC Studio — designed to feel different, engineered to be better](https://rc-studio-8vo.pages.dev/media/studio-og.jpg)](https://rc-studio-8vo.pages.dev/)
+
+[![Portfolio health](https://github.com/ElsayedKhater/ElsayedKhater/actions/workflows/portfolio-health.yml/badge.svg?branch=Rc)](https://github.com/ElsayedKhater/ElsayedKhater/actions/workflows/portfolio-health.yml)
+
 ---
 
 ## Selected products
