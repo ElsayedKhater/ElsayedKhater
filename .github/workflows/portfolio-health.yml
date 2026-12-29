@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base='https://rc-studio-8vo.pages.dev'
+          base='https://rc-studio.store'
           paths=(
             '/'
             '/ar/'
